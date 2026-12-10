@@ -1,0 +1,59 @@
+<!doctype html>
+<html lang="bg">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#101827">
+  <title>Football ROI PRO</title>
+  <style>
+    body{font-family:Arial,sans-serif;background:#101827;color:#f5f7fb;margin:0;padding:24px}
+    main{max-width:720px;margin:auto} .panel{background:#1b293b;border-radius:16px;padding:20px;margin:16px 0}
+    h1{margin-top:8px} button,input{font-size:16px;padding:12px;border-radius:9px;border:0}
+    button{background:#27b36a;color:#06150d;font-weight:bold} input{max-width:190px}
+    .muted{color:#b7c3d3} #status{padding:10px;background:#26384d;border-radius:8px}
+  </style>
+</head>
+<body>
+<main>
+  <p class="muted">ФУТБОЛНА СТАТИСТИКА И АНАЛИЗ</p>
+  <h1>⚽ Football ROI PRO</h1>
+  <p class="muted">Цел: анализ на вероятности, коефициенти и възвръщаемост. Данните и прогнозите ще бъдат показвани отделно.</p>
+  <section class="panel">
+    <h2>Връзка със сървъра</h2>
+    <p id="status">Проверка...</p>
+    <button onclick="checkStatus()">Провери отново</button>
+  </section>
+  <section class="panel">
+    <h2>Предстоящи мачове</h2>
+    <label for="date">Дата:</label><br><br>
+    <input id="date" type="date">
+    <button onclick="loadFixtures()">Зареди мачове</button>
+    <p id="fixtures" class="muted">След свързване с API ще се показват наличните срещи.</p>
+  </section>
+  <p class="muted">Важно: статистическите оценки не гарантират печалба. Проверявай данните и тествай първо със симулирани залози.</p>
+</main>
+<script>
+async function checkStatus(){
+  const el=document.getElementById('status');
+  try{
+    const r=await fetch('/api/status'); const d=await r.json();
+    el.textContent=d.api_key_configured ? 'Сървърът работи. API ключът е настроен.' : 'Сървърът работи, но API ключът още не е настроен.';
+  }catch(e){el.textContent='Няма връзка със сървъра. Приложението още не е публикувано.';}
+}
+async function loadFixtures(){
+  const el=document.getElementById('fixtures');
+  const date=document.getElementById('date').value;
+  if(!date){el.textContent='Избери дата.';return;}
+  el.textContent='Зареждане...';
+  try{
+    const r=await fetch('/api/fixtures?date='+encodeURIComponent(date)); const d=await r.json();
+    if(!r.ok){el.textContent=d.error||'Грешка при зареждане.';return;}
+    const rows=d.response||[];
+    el.innerHTML=rows.length ? rows.map(x=>`${x.league?.name||''}: ${x.teams?.home?.name||''} – ${x.teams?.away?.name||''}`).join('<br>') : 'Няма върнати мачове за тази дата.';
+  }catch(e){el.textContent='Неуспешна връзка със сървъра.';}
+}
+document.getElementById('date').value=new Date().toISOString().slice(0,10);
+checkStatus();
+</script>
+</body>
+</html>
