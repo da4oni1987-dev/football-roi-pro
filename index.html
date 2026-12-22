@@ -1,59 +1,206 @@
+
 <!doctype html>
 <html lang="bg">
 <head>
-  <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="theme-color" content="#101827">
-  <title>Football ROI PRO</title>
-  <style>
-    body{font-family:Arial,sans-serif;background:#101827;color:#f5f7fb;margin:0;padding:24px}
-    main{max-width:720px;margin:auto} .panel{background:#1b293b;border-radius:16px;padding:20px;margin:16px 0}
-    h1{margin-top:8px} button,input{font-size:16px;padding:12px;border-radius:9px;border:0}
-    button{background:#27b36a;color:#06150d;font-weight:bold} input{max-width:190px}
-    .muted{color:#b7c3d3} #status{padding:10px;background:#26384d;border-radius:8px}
-  </style>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#101827">
+<title>Football ROI PRO 2.0</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;padding:16px;font-family:Arial;background:#101827;color:#f4f7fb}
+main{max-width:760px;margin:auto}
+h1{font-size:27px}
+.panel{background:#1b293b;border:1px solid #30445e;border-radius:15px;padding:17px;margin:15px 0}
+.muted{color:#aebbd0}
+.tag{background:#174b39;color:#9cf0c4;padding:6px 10px;border-radius:20px;font-size:12px}
+input,button{padding:12px;border-radius:9px;font-size:16px;margin:5px 3px 5px 0}
+input{width:100%;background:#fff;color:#111;border:0}
+button{background:#29bd75;color:#071b11;border:0;font-weight:bold;cursor:pointer}
+.secondary{background:#38516d;color:white}
+.danger{background:#b94a50;color:white}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.result{background:#26384d;padding:12px;border-radius:9px;margin-top:10px}
+.big{font-size:25px;font-weight:bold;color:#6ee7a6}
+.match{padding:10px 0;border-bottom:1px solid #40516a}
+small{color:#aebbd0}
+</style>
 </head>
 <body>
 <main>
-  <p class="muted">ФУТБОЛНА СТАТИСТИКА И АНАЛИЗ</p>
-  <h1>⚽ Football ROI PRO</h1>
-  <p class="muted">Цел: анализ на вероятности, коефициенти и възвръщаемост. Данните и прогнозите ще бъдат показвани отделно.</p>
-  <section class="panel">
-    <h2>Връзка със сървъра</h2>
-    <p id="status">Проверка...</p>
-    <button onclick="checkStatus()">Провери отново</button>
-  </section>
-  <section class="panel">
-    <h2>Предстоящи мачове</h2>
-    <label for="date">Дата:</label><br><br>
-    <input id="date" type="date">
-    <button onclick="loadFixtures()">Зареди мачове</button>
-    <p id="fixtures" class="muted">След свързване с API ще се показват наличните срещи.</p>
-  </section>
-  <p class="muted">Важно: статистическите оценки не гарантират печалба. Проверявай данните и тествай първо със симулирани залози.</p>
+<p class="muted">ФУТБОЛНА СТАТИСТИКА И АНАЛИЗ</p>
+<h1>⚽ Football ROI PRO</h1>
+<span class="tag">VERSION 2.0</span>
+
+<section class="panel">
+<h2>Сървър</h2>
+<p id="status">Проверка...</p>
+<button onclick="checkStatus()">Провери връзката</button>
+</section>
+
+<section class="panel">
+<h2>⚽ Футболни мачове</h2>
+<label>Избери дата:</label>
+<input type="date" id="date">
+<button onclick="loadFixtures()">Зареди мачове</button>
+<div id="fixtures" class="muted">Избери дата и зареди срещите.</div>
+</section>
+
+<section class="panel">
+<h2>📊 ROI калкулатор</h2>
+<p class="muted">Начален симулиран бюджет: 100 €</p>
+
+<div class="result">
+<small>Текущ баланс</small>
+<div class="big" id="balance">100.00 €</div>
+</div>
+
+<label>Вероятност за успех (%)</label>
+<input id="prob" type="number" value="60" min="1" max="99">
+
+<label>Коефициент</label>
+<input id="odds" type="number" value="2.00" min="1.01" step="0.01">
+
+<div class="result">
+<p>Автоматичен залог (2% от баланса)</p>
+<div class="big" id="stake">2.00 €</div>
+</div>
+
+<div class="grid">
+<div class="result">
+<small>Очаквана стойност</small>
+<div id="ev">0.00 €</div>
+</div>
+<div class="result">
+<small>ROI</small>
+<div id="roi">0%</div>
+</div>
+<div class="result">
+<small>Чиста печалба при успех</small>
+<div id="profit">0.00 €</div>
+</div>
+<div class="result">
+<small>Загуба при неуспех</small>
+<div id="loss">2.00 €</div>
+</div>
+</div>
+
+<p id="value" class="result">Въведи данни за анализа.</p>
+<button onclick="simulate(true)">Симулирай печалба</button>
+<button class="danger" onclick="simulate(false)">Симулирай загуба</button>
+<button class="secondary" onclick="resetBank()">Нулирай баланса</button>
+</section>
+
+<section class="panel">
+<h2>📈 История на прогнозите</h2>
+<div id="history">Все още няма симулирани залози.</div>
+</section>
+
+<section class="panel">
+<h2>Предстоящи функции</h2>
+<ul>
+<li>Последни 10 мача на отборите</li>
+<li>Голове над 1.5 / 2.5 / 3.5</li>
+<li>Точни удари към вратата</li>
+<li>Сравнение Bet365 и Winbet</li>
+<li>Автоматичен Value Bet анализ</li>
+</ul>
+<p class="muted">Статистическите данни и коефициентите ще бъдат свързани отделно с API.</p>
+</section>
+
+<p class="muted">Симулациите не са реални залози. Няма гарантирана печалба.</p>
 </main>
+
 <script>
+let balance=100;
+let history=[];
+
 async function checkStatus(){
-  const el=document.getElementById('status');
-  try{
-    const r=await fetch('/api/status'); const d=await r.json();
-    el.textContent=d.api_key_configured ? 'Сървърът работи. API ключът е настроен.' : 'Сървърът работи, но API ключът още не е настроен.';
-  }catch(e){el.textContent='Няма връзка със сървъра. Приложението още не е публикувано.';}
+ const e=document.getElementById('status');
+ try{
+  const r=await fetch('/api/status');
+  const d=await r.json();
+  e.textContent=d.api_key_configured?
+  'Сървърът работи. API ключът е настроен.':
+  'API ключът не е настроен.';
+ }catch(x){e.textContent='Няма връзка със сървъра.'}
 }
+
 async function loadFixtures(){
-  const el=document.getElementById('fixtures');
-  const date=document.getElementById('date').value;
-  if(!date){el.textContent='Избери дата.';return;}
-  el.textContent='Зареждане...';
-  try{
-    const r=await fetch('/api/fixtures?date='+encodeURIComponent(date)); const d=await r.json();
-    if(!r.ok){el.textContent=d.error||'Грешка при зареждане.';return;}
-    const rows=d.response||[];
-    el.innerHTML=rows.length ? rows.map(x=>`${x.league?.name||''}: ${x.teams?.home?.name||''} – ${x.teams?.away?.name||''}`).join('<br>') : 'Няма върнати мачове за тази дата.';
-  }catch(e){el.textContent='Неуспешна връзка със сървъра.';}
+ const e=document.getElementById('fixtures');
+ const d=document.getElementById('date').value;
+ if(!d){e.textContent='Избери дата.';return}
+ e.textContent='Зареждане...';
+ try{
+  const r=await fetch('/api/fixtures?date='+encodeURIComponent(d));
+  const j=await r.json();
+  if(!r.ok){e.textContent=j.error||'Грешка';return}
+  const a=j.response||[];
+  e.innerHTML=a.length?a.map(g=>`
+   <div class="match">
+   <b>${g.teams?.home?.name||'?'} – ${g.teams?.away?.name||'?'}</b>
+   <br><small>${g.league?.name||'Лига'} | ${g.fixture?.date||''}</small>
+   </div>`).join(''):'Няма намерени мачове.';
+ }catch(x){e.textContent='Грешка при зареждането.'}
 }
-document.getElementById('date').value=new Date().toISOString().slice(0,10);
+
+function calculate(){
+ const p=Number(document.getElementById('prob').value)/100;
+ const o=Number(document.getElementById('odds').value);
+ const valid=p>0&&p<1&&o>1;
+ const stake=balance*0.02;
+ document.getElementById('stake').textContent=stake.toFixed(2)+' €';
+ if(!valid){
+  document.getElementById('value').textContent='Провери вероятността и коефициента.';
+  return null;
+ }
+ const profit=stake*(o-1);
+ const ev=stake*(p*o-1);
+ const roi=(p*o-1)*100;
+ document.getElementById('ev').textContent=ev.toFixed(2)+' €';
+ document.getElementById('roi').textContent=roi.toFixed(2)+'%';
+ document.getElementById('profit').textContent=profit.toFixed(2)+' €';
+ document.getElementById('loss').textContent=stake.toFixed(2)+' €';
+ document.getElementById('value').textContent=roi>0?
+ 'Положителна математическа очаквана стойност.':'Отрицателна математическа очаквана стойност.';
+ return {stake,profit,ev,roi};
+}
+
+function simulate(win){
+ const c=calculate();
+ if(!c||balance<c.stake)return;
+ balance+=win?c.profit:-c.stake;
+ history.unshift({
+  result:win?'Печалба':'Загуба',
+  stake:c.stake,
+  change:win?c.profit:-c.stake,
+  balance
+ });
+ update();
+}
+
+function update(){
+ document.getElementById('balance').textContent=balance.toFixed(2)+' €';
+ document.getElementById('history').innerHTML=history.length?
+ history.map(h=>`<div class="match">
+ <b>${h.result}</b> | Залог: ${h.stake.toFixed(2)} €
+ <br>Промяна: ${h.change.toFixed(2)} €
+ <br>Баланс: ${h.balance.toFixed(2)} €
+ </div>`).join(''):'Все още няма симулирани залози.';
+ calculate();
+}
+
+function resetBank(){
+ balance=100;
+ history=[];
+ update();
+}
+
+document.getElementById('prob').addEventListener('input',calculate);
+document.getElementById('odds').addEventListener('input',calculate);
+document.getElementById('date').value=new Date().toLocaleDateString('en-CA');
 checkStatus();
+calculate();
 </script>
 </body>
 </html>
